@@ -1,0 +1,12 @@
+# Личные пароли и настройки (никогда не публикуем)
+secrets.yaml
+
+# Служебные папки и кеш сборки ESPHome
+.esphome/
+build/
+.pioenvs/
+.piolibdeps/
+
+# Системные файлы ОС
+.DS_Store
+Thumbs.db
