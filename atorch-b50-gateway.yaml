@@ -1,0 +1,349 @@
+esphome:
+  name: atorch-b50-gateway
+  friendly_name: Atorch B50 Gateway
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# Встроенный Web-интерфейс с жёсткой сортировкой по группам
+web_server:
+  port: 80
+  version: 3
+  sorting_groups:
+    - id: group_measurements
+      name: "Измерения"
+      sorting_weight: 100
+    - id: group_connection
+      name: "Подключение"
+      sorting_weight: 200
+    - id: group_counters
+      name: "Счётчики"
+      sorting_weight: 300
+    - id: group_controls
+      name: "Управление"
+      sorting_weight: 400
+
+# Публикация в MQTT + автоматическое обнаружение в Home Assistant
+mqtt:
+  broker: !secret mqtt_broker # или Укажите IP вашего MQTT-брокера
+  username: !secret mqtt_user
+  password: !secret mqtt_password
+  discovery: true
+
+ota:
+  - platform: esphome
+
+logger:
+  level: INFO
+
+# BLE-трекер и клиент
+esp32_ble_tracker:
+  scan_parameters:
+    active: true
+
+ble_client:
+  - mac_address: !secret b50_mac_address # или ЗАМЕНИТЕ НА MAC-АДРЕС ВАШЕГО B50_BLE
+    id: b50_ble_client
+    on_connect:
+      then:
+        - logger.log: "Connected to Atorch B50_BLE"
+        - binary_sensor.template.publish:
+            id: b50_connected_state
+            state: ON
+    on_disconnect:
+      then:
+        - logger.log: "Disconnected from Atorch B50_BLE"
+        - binary_sensor.template.publish:
+            id: b50_connected_state
+            state: OFF
+
+# Группа 2: Подключение (веса 201–202)
+switch:
+  - platform: ble_client
+    ble_client_id: b50_ble_client
+    name: "BLE Connection"
+    icon: "mdi:bluetooth-connect"
+    web_server:
+      sorting_group_id: group_connection
+      sorting_weight: 201
+
+binary_sensor:
+  - platform: template
+    name: "B50 Connected"
+    id: b50_connected_state
+    device_class: connectivity
+    web_server:
+      sorting_group_id: group_connection
+      sorting_weight: 202
+
+# Группа 1: Измерения (101–104), Группа 2: Сигналы (203–204), Группа 3: Счётчики (301–302)
+sensor:
+  - platform: template
+    name: "Voltage"
+    id: b50_voltage
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - or:
+          - throttle: 10s
+          - delta: 0.05
+    web_server:
+      sorting_group_id: group_measurements
+      sorting_weight: 101
+
+  - platform: template
+    name: "Current"
+    id: b50_current
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    accuracy_decimals: 3
+    filters:
+      - or:
+          - throttle: 10s
+          - delta: 0.02
+    web_server:
+      sorting_group_id: group_measurements
+      sorting_weight: 102
+
+  - platform: template
+    name: "Power"
+    id: b50_power
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - or:
+          - throttle: 10s
+          - delta: 0.5
+    web_server:
+      sorting_group_id: group_measurements
+      sorting_weight: 103
+
+  - platform: template
+    name: "Temperature"
+    id: b50_temperature
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+    filters:
+      - throttle: 30s
+    web_server:
+      sorting_group_id: group_measurements
+      sorting_weight: 104
+
+  - platform: wifi_signal
+    name: "Wi-Fi Signal"
+    id: wifi_signal_dbm
+    update_interval: 30s
+    web_server:
+      sorting_group_id: group_connection
+      sorting_weight: 203
+
+  - platform: ble_client
+    type: rssi
+    ble_client_id: b50_ble_client
+    name: "BLE Signal"
+    id: b50_ble_rssi
+    update_interval: 15s
+    web_server:
+      sorting_group_id: group_connection
+      sorting_weight: 204
+
+  - platform: template
+    name: "Energy"
+    id: b50_energy
+    unit_of_measurement: "Wh"
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 2
+    filters:
+      - throttle: 15s
+    web_server:
+      sorting_group_id: group_counters
+      sorting_weight: 301
+
+  - platform: template
+    name: "Capacity"
+    id: b50_capacity
+    unit_of_measurement: "mAh"
+    state_class: total_increasing
+    accuracy_decimals: 0
+    filters:
+      - throttle: 15s
+    web_server:
+      sorting_group_id: group_counters
+      sorting_weight: 302
+
+  # Внутренний счётчик секунд для форматирования Runtime
+  - platform: template
+    name: "Runtime Raw"
+    id: b50_runtime
+    internal: true
+
+  # Приём и разбор 36-байтного пакета (тип 0x03)
+  - platform: ble_client
+    type: characteristic
+    ble_client_id: b50_ble_client
+    name: "Raw Frame Trigger"
+    internal: true
+    service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+    characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+    notify: true
+    update_interval: never
+    lambda: |-
+      if (x.size() >= 36 && x[0] == 0xFF && x[1] == 0x55 && x[2] == 0x01 && x[3] == 0x03) {
+        float voltage = ((x[4] << 16) | (x[5] << 8) | x[6]) / 100.0f;
+        float current = ((x[7] << 16) | (x[8] << 8) | x[9]) / 1000.0f;
+        float capacity = (float)((x[10] << 16) | (x[11] << 8) | x[12]);
+        float energy = ((x[13] << 24) | (x[14] << 16) | (x[15] << 8) | x[16]) / 100.0f;
+        float temp = (float)((x[21] << 8) | x[22]);
+
+        uint32_t hours = (x[23] << 8) | x[24];
+        uint32_t minutes = x[25];
+        uint32_t seconds = x[26];
+        float runtime = (float)(hours * 3600 + minutes * 60 + seconds);
+
+        id(b50_voltage).publish_state(voltage);
+        id(b50_current).publish_state(current);
+        id(b50_power).publish_state(voltage * current);
+        id(b50_capacity).publish_state(capacity);
+        id(b50_energy).publish_state(energy);
+        id(b50_temperature).publish_state(temp);
+        id(b50_runtime).publish_state(runtime);
+      }
+      return 0;
+
+# Группа 3: Читаемое время работы (вес 303)
+text_sensor:
+  - platform: template
+    name: "Runtime"
+    id: b50_runtime_text
+    icon: "mdi:clock-outline"
+    web_server:
+      sorting_group_id: group_counters
+      sorting_weight: 303
+    lambda: |-
+      if (!id(b50_runtime).has_state()) return {"00:00:00"};
+      uint32_t total_sec = (uint32_t)id(b50_runtime).state;
+      uint32_t days = total_sec / 86400;
+      uint32_t hours = (total_sec % 86400) / 3600;
+      uint32_t minutes = (total_sec % 3600) / 60;
+      uint32_t seconds = total_sec % 60;
+      char buf[32];
+      if (days > 0) {
+        snprintf(buf, sizeof(buf), "%ud %02u:%02u:%02u", days, hours, minutes, seconds);
+      } else {
+        snprintf(buf, sizeof(buf), "%02u:%02u:%02u", hours, minutes, seconds);
+      }
+      return {std::string(buf)};
+    update_interval: 5s
+
+# Группа 4: Управление (веса 401–406) + Кнопка перезагрузки шлюза (вес 205)
+button:
+  - platform: restart
+    name: "Restart Gateway"
+    icon: "mdi:restart"
+    web_server:
+      sorting_group_id: group_connection
+      sorting_weight: 205
+
+  - platform: template
+    name: "Reset Energy (Wh)"
+    icon: "mdi:lightning-bolt-outline"
+    web_server:
+      sorting_group_id: group_controls
+      sorting_weight: 401
+    on_press:
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x01, 0x00, 0x00, 0x00, 0x00, 0x56]
+
+  - platform: template
+    name: "Reset Capacity (mAh)"
+    icon: "mdi:battery-sync"
+    web_server:
+      sorting_group_id: group_controls
+      sorting_weight: 402
+    on_press:
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x02, 0x00, 0x00, 0x00, 0x00, 0x57]
+
+  - platform: template
+    name: "Reset Runtime"
+    icon: "mdi:timer-refresh"
+    web_server:
+      sorting_group_id: group_controls
+      sorting_weight: 403
+    on_press:
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00, 0x58]
+
+  - platform: template
+    name: "Reset All Counters"
+    icon: "mdi:restart-alert"
+    web_server:
+      sorting_group_id: group_controls
+      sorting_weight: 404
+    on_press:
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x01, 0x00, 0x00, 0x00, 0x00, 0x56]
+      - delay: 150ms
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x02, 0x00, 0x00, 0x00, 0x00, 0x57]
+      - delay: 150ms
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00, 0x58]
+
+  - platform: template
+    name: "Display Brightness"
+    icon: "mdi:brightness-6"
+    web_server:
+      sorting_group_id: group_controls
+      sorting_weight: 405
+    on_press:
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x31, 0x00, 0x00, 0x00, 0x00, 0x06]
+
+  - platform: template
+    name: "Display On/Off"
+    icon: "mdi:monitor-eye"
+    web_server:
+      sorting_group_id: group_controls
+      sorting_weight: 406
+    on_press:
+      - ble_client.ble_write:
+          id: b50_ble_client
+          service_uuid: "0000ffe0-0000-1000-8000-00805f9b34fb"
+          characteristic_uuid: "0000ffe1-0000-1000-8000-00805f9b34fb"
+          value: [0xFF, 0x55, 0x11, 0x03, 0x32, 0x00, 0x00, 0x00, 0x00, 0x07]
