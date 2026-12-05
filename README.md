@@ -1,3 +1,4 @@
+[Русская версия](README.ru.md)
 # Atorch B50 BLE to MQTT & Web Gateway (ESPHome / ESP32-S3)
 
 Standalone **ESPHome** configuration for **ESP32-S3** that acts as a bidirectional Bluetooth Low Energy (BLE) gateway for the **Atorch B50** power meter (`B50_BLE`).
