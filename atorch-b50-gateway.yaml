@@ -204,7 +204,7 @@ sensor:
     lambda: |-
       if (x.size() >= 36 && x[0] == 0xFF && x[1] == 0x55 && x[2] == 0x01 && x[3] == 0x03) {
         float voltage = ((x[4] << 16) | (x[5] << 8) | x[6]) / 100.0f;
-        float current = ((x[7] << 16) | (x[8] << 8) | x[9]) / 1000.0f;
+        float current = ((x[7] << 16) | (x[8] << 8) | x[9]) / 100.0f;
         float capacity = (float)((x[10] << 16) | (x[11] << 8) | x[12]);
         float energy = ((x[13] << 24) | (x[14] << 16) | (x[15] << 8) | x[16]) / 100.0f;
         float temp = (float)((x[21] << 8) | x[22]);
