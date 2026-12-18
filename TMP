@@ -435,77 +435,77 @@ sensor:
 
 ==================== СИГНАЛЫ ШЛЮЗА (Группа 700) ====================
 
-          • platform: ble_client
-          type: rssi
-          ble_client_id: b50_ble_client
-          name: "B50 BLE Signal"
-          update_interval: 15s
-          web_server:
-          sorting_group_id: group_conn
-          sorting_weight: 703
-          • platform: ble_client
-          type: rssi
-          ble_client_id: t3p_ble_client
-          name: "T3P BLE Signal"
-          update_interval: 15s
-          web_server:
-          sorting_group_id: group_conn
-          sorting_weight: 706
-          • platform: wifi_signal
-          name: "Wi-Fi Signal"
-          update_interval: 30s
-          web_server:
-          sorting_group_id: group_conn
-          sorting_weight: 707
-          
-          Текстовое время работы для обоих приборов
-          
-          text_sensor:
-          • platform: template
-          name: "B50 Runtime"
-          icon: "mdi:clock-outline"
-          web_server:
-          sorting_group_id: group_b50_cnt
-          sorting_weight: 203
-          lambda: |-
-          if (!id(b50_runtime).has_state()) return {"00:00:00"};
-          uint32_t total_sec = (uint32_t)id(b50_runtime).state;
-          uint32_t days = total_sec / 86400;
-          uint32_t hours = (total_sec % 86400) / 3600;
-          uint32_t minutes = (total_sec % 3600) / 60;
-          uint32_t seconds = total_sec % 60;
-          char buf[32];
-          if (days > 0) snprintf(buf, sizeof(buf), "%ud %02u:%02u:%02u", days, hours, minutes, seconds);
-          else snprintf(buf, sizeof(buf), "%02u:%02u:%02u", hours, minutes, seconds);
-          return {std::string(buf)};
-          update_interval: 5s
-          • platform: template
-          name: "T3P Runtime"
-          icon: "mdi:clock-outline"
-          web_server:
-          sorting_group_id: group_t3p_cnt
-          sorting_weight: 503
-          lambda: |-
-          if (!id(t3p_runtime).has_state()) return {"00:00:00"};
-          uint32_t total_sec = (uint32_t)id(t3p_runtime).state;
-          uint32_t days = total_sec / 86400;
-          uint32_t hours = (total_sec % 86400) / 3600;
-          uint32_t minutes = (total_sec % 3600) / 60;
-          uint32_t seconds = total_sec % 60;
-          char buf[32];
-          if (days > 0) snprintf(buf, sizeof(buf), "%ud %02u:%02u:%02u", days, hours, minutes, seconds);
-          else snprintf(buf, sizeof(buf), "%02u:%02u:%02u", hours, minutes, seconds);
-          return {std::string(buf)};
-          update_interval: 5s
-          button:
-          
-          Кнопка перезагрузки шлюза
-          
-          • platform: restart
-          name: "Restart Gateway"
-          web_server:
-          sorting_group_id: group_conn
-          sorting_weight: 708
+        • platform: ble_client
+        type: rssi
+        ble_client_id: b50_ble_client
+        name: "B50 BLE Signal"
+        update_interval: 15s
+        web_server:
+        sorting_group_id: group_conn
+        sorting_weight: 703
+        • platform: ble_client
+        type: rssi
+        ble_client_id: t3p_ble_client
+        name: "T3P BLE Signal"
+        update_interval: 15s
+        web_server:
+        sorting_group_id: group_conn
+        sorting_weight: 706
+        • platform: wifi_signal
+        name: "Wi-Fi Signal"
+        update_interval: 30s
+        web_server:
+        sorting_group_id: group_conn
+        sorting_weight: 707
+        
+        Текстовое время работы для обоих приборов
+        
+        text_sensor:
+        • platform: template
+        name: "B50 Runtime"
+        icon: "mdi:clock-outline"
+        web_server:
+        sorting_group_id: group_b50_cnt
+        sorting_weight: 203
+        lambda: |-
+        if (!id(b50_runtime).has_state()) return {"00:00:00"};
+        uint32_t total_sec = (uint32_t)id(b50_runtime).state;
+        uint32_t days = total_sec / 86400;
+        uint32_t hours = (total_sec % 86400) / 3600;
+        uint32_t minutes = (total_sec % 3600) / 60;
+        uint32_t seconds = total_sec % 60;
+        char buf[32];
+        if (days > 0) snprintf(buf, sizeof(buf), "%ud %02u:%02u:%02u", days, hours, minutes, seconds);
+        else snprintf(buf, sizeof(buf), "%02u:%02u:%02u", hours, minutes, seconds);
+        return {std::string(buf)};
+        update_interval: 5s
+        • platform: template
+        name: "T3P Runtime"
+        icon: "mdi:clock-outline"
+        web_server:
+        sorting_group_id: group_t3p_cnt
+        sorting_weight: 503
+        lambda: |-
+        if (!id(t3p_runtime).has_state()) return {"00:00:00"};
+        uint32_t total_sec = (uint32_t)id(t3p_runtime).state;
+        uint32_t days = total_sec / 86400;
+        uint32_t hours = (total_sec % 86400) / 3600;
+        uint32_t minutes = (total_sec % 3600) / 60;
+        uint32_t seconds = total_sec % 60;
+        char buf[32];
+        if (days > 0) snprintf(buf, sizeof(buf), "%ud %02u:%02u:%02u", days, hours, minutes, seconds);
+        else snprintf(buf, sizeof(buf), "%02u:%02u:%02u", hours, minutes, seconds);
+        return {std::string(buf)};
+        update_interval: 5s
+        button:
+        
+        Кнопка перезагрузки шлюза
+        
+        • platform: restart
+        name: "Restart Gateway"
+        web_server:
+        sorting_group_id: group_conn
+        sorting_weight: 708
 
 Кнопки сброса для B50 (веса 301–304) и T3P (веса 601–604)
 
