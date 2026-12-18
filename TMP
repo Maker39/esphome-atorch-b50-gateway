@@ -423,7 +423,6 @@ sensor:
 
         id(t3p_voltage).publish_state(voltage);
         id(t3p_current).publish_state(current);
-Используйте код с осторожностью.
         id(t3p_power).publish_state(voltage * current);
         id(t3p_d_plus).publish_state(d_plus);
         id(t3p_d_minus).publish_state(d_minus);
