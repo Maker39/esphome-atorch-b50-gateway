@@ -279,7 +279,7 @@ sensor:
       }
       return 0;
 
-  # ==================== T3P СЕНСОРЫ ====================
+# ==================== T3P СЕНСОРЫ ====================
   - platform: template
     name: "T3P Voltage"
     id: t3p_voltage
@@ -433,9 +433,9 @@ sensor:
         }
         return 0;
 
-==================== СИГНАЛЫ ШЛЮЗА (Группа 700) ====================
+# ==================== СИГНАЛЫ ШЛЮЗА (Группа 700) ====================
 
-        • platform: ble_client
+      - platform: ble_client
         type: rssi
         ble_client_id: b50_ble_client
         name: "B50 BLE Signal"
@@ -443,7 +443,7 @@ sensor:
         web_server:
         sorting_group_id: group_conn
         sorting_weight: 703
-        • platform: ble_client
+      - platform: ble_client
         type: rssi
         ble_client_id: t3p_ble_client
         name: "T3P BLE Signal"
@@ -451,17 +451,17 @@ sensor:
         web_server:
         sorting_group_id: group_conn
         sorting_weight: 706
-        • platform: wifi_signal
+      - platform: wifi_signal
         name: "Wi-Fi Signal"
         update_interval: 30s
         web_server:
         sorting_group_id: group_conn
         sorting_weight: 707
         
-        Текстовое время работы для обоих приборов
+#    Текстовое время работы для обоих приборов
         
         text_sensor:
-        • platform: template
+      - platform: template
         name: "B50 Runtime"
         icon: "mdi:clock-outline"
         web_server:
@@ -479,7 +479,7 @@ sensor:
         else snprintf(buf, sizeof(buf), "%02u:%02u:%02u", hours, minutes, seconds);
         return {std::string(buf)};
         update_interval: 5s
-        • platform: template
+      - platform: template
         name: "T3P Runtime"
         icon: "mdi:clock-outline"
         web_server:
@@ -499,9 +499,9 @@ sensor:
         update_interval: 5s
         button:
         
-        Кнопка перезагрузки шлюза
+#        Кнопка перезагрузки шлюза
         
-        • platform: restart
+      - platform: restart
         name: "Restart Gateway"
         web_server:
         sorting_group_id: group_conn
