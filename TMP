@@ -15,6 +15,8 @@
 yaml
 wifi_ssid: "Your_WiFi_SSID"
 wifi_password: "Your_WiFi_Password"
+wifi_ssid: "Your_WiFi_SSID2"
+wifi_password: "Your_WiFi_Password2"
 
 mqtt_broker: "192.168.1.100"
 mqtt_user: "mqtt_user"
@@ -38,8 +40,8 @@ wifi:
   networks:  
     - ssid: !secret wifi_ssid
       password: !secret wifi_password
-    - ssid: Ballu
-      password: ••••••••
+    - ssid: !secret wifi_ssid2
+      password: !secret wifi_password2
   output_power: 17dB
   
 api:
