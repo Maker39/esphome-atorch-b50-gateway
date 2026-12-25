@@ -11,7 +11,7 @@
 
 1. Обновите secrets.yaml
 
-Добавьте MAC-адрес вашего нового тестера T3P_BLE:
+Добавьте MAC-адрес вашего нового тестера T3P_BLE и по желанию резервную AP:
 yaml
 wifi_ssid: "Your_WiFi_SSID"
 wifi_password: "Your_WiFi_Password"
